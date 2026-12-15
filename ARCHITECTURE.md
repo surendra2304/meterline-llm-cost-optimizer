@@ -1,0 +1,117 @@
+# Architecture
+
+## Why this stack
+
+**Next.js 15 + TypeScript (App Router).** Three requirements drove the
+choice:
+
+1. The LLM intake and lead capture must run server-side (no secrets in
+   the client bundle) — Next route handlers are the smallest server that
+   does this.
+2. Shareable reports need dynamically generated OG images — `next/og`
+   runs on the same deploy.
+3. The tool must be live fast — Next's static export ships Day 1 on
+   GitHub Pages with zero server, and the same codebase deploys to Vercel
+   with routes enabled on Day 3.
+
+TypeScript is strongly preferred by the brief and earns its keep here:
+the price catalog, the engine and the intake schema are all typed, so a
+wrong price shape or an unvalidated LLM field is a compile error, not a
+silent wrong number. No Tailwind (see README decision 3): plain CSS,
+~200 lines, no build-time risk.
+
+## System diagram
+
+```mermaid
+flowchart LR
+  U[Visitor] -->|plain English| INTAKE["/api/intake\n(Gemini, server-only)"]
+  U -->|manual form| FORM[Workload form]
+  INTAKE -->|validated JSON| FORM
+  FORM -->|workload lines| ENG["Cost engine\n(deterministic TS)"]
+  ENG -->|report| RES[Results page]
+  RES -->|email| LEAD["/api/leads\nSupabase + Resend"]
+  RES -->|public URL| REP["/report/[id]\nOG image (next/og)"]
+  LEAD -->|report link| EMAIL[Transactional email]
+  subgraph Static ["Static export (Day 1–2, GitHub Pages)"]
+    FORM
+    ENG
+    RES
+  end
+  subgraph Server ["Vercel (Day 3–4)"]
+    INTAKE
+    LEAD
+    REP
+  end
+```
+
+## Data flow: plain English to final report
+
+1. The visitor types a workload description (max 2,000 chars).
+2. `/api/intake` sends it to Gemini with the prompt in PROMPTS.md,
+   `responseMimeType: "application/json"`, temperature 0.
+3. The response is validated by `src/lib/schema.ts`: known model ids,
+   finite non-negative numbers, shares in [0, 1], at most 10 lines.
+   Anything invalid → the whole intake is rejected and the manual form is
+   shown with a clear message. Partial results are never used.
+4. The extracted fields are shown for review and editing, with inferred
+   values marked. Nothing is calculated until the user confirms.
+5. The workload lines go to `computeReport()` (`src/lib/engine.ts`):
+   current cost → downgrade → caching → batch → routing → Meterline 20%.
+   Every step is pure arithmetic on the price catalog.
+6. The results page renders headline numbers, per-line breakdowns, top-3
+   model options and a lever-contribution chart. Saving the report
+   (email) stores a lead in Supabase and sends the report link via
+   Resend; the public report URL strips email and company name.
+
+## How LLM cost and latency are bounded
+
+- **One model, one job:** Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`,
+  $0.30/$2.50 per 1M tokens) — the cheapest current model that reliably
+  returns JSON. It is never used for anything except intake parsing.
+- **Input caps:** 2,000 characters per description, 10 lines max out,
+  temperature 0, max 1,024 output tokens. A single intake call costs
+  well under $0.01.
+- **Rate limiting:** per-IP, 10 intake calls per hour (in-memory counter
+  on the route handler; a shared store replaces it at 10k reports/day).
+- **Hard daily spend cap: $5/day.** The route handler keeps a running
+  total of estimated intake cost in Supabase; once the day's total would
+  exceed $5, the endpoint returns 429 and the UI falls back to the manual
+  form with a message. The cap is checked before every call, not after.
+- **Latency:** the intake call is the only network round-trip before the
+  form renders; the cost math runs locally in under a millisecond, so the
+  results page never waits on a model.
+- **Failure modes:** timeout (8s) → fallback; invalid JSON → fallback;
+  schema failure → fallback; rate limited → fallback with a message.
+  The tool works with the AI turned off — the manual form is a complete
+  path, not a degraded one.
+
+## What changes to handle 10,000 reports a day
+
+1. **Stateless engine, cached catalog.** The engine is already pure and
+   stateless; the price catalog moves to a versioned JSON file fetched
+   once per deploy, so a price change is a deploy, not a code change.
+2. **Intake:** per-IP rate limiting moves from in-memory to Upstash
+   Redis; the $5/day cap moves to a Redis counter with a hard stop; add a
+   queue (e.g. Vercel Queue) so a burst of intakes degrades to
+   "we'll email you the parsed form" instead of failing.
+3. **Reports:** `/report/[id]` becomes a DB row (Supabase) with the
+   computed report JSON, not a localStorage blob; OG images are generated
+   once per report and cached at the edge.
+4. **Email:** Resend free tier (100/day) → paid tier or SES; lead capture
+   gets a double opt-in and a Supabase Row Level Security policy so leads
+   are never readable from the client.
+5. **Price freshness:** a daily scheduled job re-checks the official
+   pricing pages, diffs them against the catalog, and opens a PR when a
+   price moves — the catalog must never silently go stale.
+
+## Decisions
+
+- Prices live in code (`pricing.ts`), not a database, for v1: 21 models,
+  reviewed by hand, and the brief requires every price to trace to a
+  source — a table in code is the most reviewable form.
+- No ORM: Supabase is accessed with plain `fetch` from the route
+  handlers, so the server surface is two files and nothing else can leak
+  a key.
+- No auth anywhere: reports are public by design (the growth loop), and
+  lead data is separated from report data so a public URL can never leak
+  an email.
