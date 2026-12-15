@@ -27,11 +27,12 @@ last month's prices. Checking the live pricing page beats trusting any
 single tracker. Also: tier numbers run the "wrong" way (1 is best, 4 is
 cheapest) and I wrote the downgrade filter backwards on the first pass.
 
-**Stuck on:** The deploy. The static build is ready, but pushing the
-`out/` directory to a `gh-pages` branch through the bridge and enabling
-GitHub Pages needs a separate step that did not finish today. The app
-builds and tests pass locally; the live URL is tomorrow's first job, not
-today's.
+**Stuck on:** ESLint config. `eslint-config-next` 15.3 still ships legacy
+(eslintrc-style) configs, so the documented flat-config import fails
+under ESM; fixed with `@eslint/eslintrc` FlatCompat and pinned it as a
+direct dependency. The deploy itself worked: the static build is live at
+https://surendra2304.github.io/meterline-llm-cost-optimizer/ (HTTP 200,
+verified 15 Dec ~18:55 IST).
 
 **Tomorrow:** Deploy to GitHub Pages and verify the live URL; run the
 Lighthouse mobile check; start the Vercel plan (route handlers for

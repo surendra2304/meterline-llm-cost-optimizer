@@ -6,7 +6,7 @@ and how much prompt caching, batch pricing, routing and Meterline committed
 capacity would save them.
 
 Built for the Credex Round 1 take-home (Meterline is a fictional company).
-Live at: *(deploying — see below)*
+Live at: https://surendra2304.github.io/meterline-llm-cost-optimizer/
 
 ## Who it is for
 
