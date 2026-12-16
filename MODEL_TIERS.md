@@ -6,7 +6,8 @@ recommending it is defensible." Prices are in `pricing.ts`; this file is
 about quality only. Placements were set 2026-12-15 from provider
 positioning (each provider's own flagship / mid / smallest) cross-checked
 against the public leaderboards below. Exact leaderboard ranks move with
-every release; the tiers are re-checked on Day 2 against the live boards.
+every release; the tiers were re-checked on Day 2 (2026-12-16) — see
+the re-check section at the bottom.
 
 ## Sources
 
@@ -91,3 +92,69 @@ every release; the tiers are re-checked on Day 2 against the live boards.
 - **Gemini 3.8 Flash doubles on 1 Jan 2027.** The catalog carries the
   current price with a warning; a price-change job (see
   ARCHITECTURE.md) will pick this up automatically.
+
+## Day 2 re-check — 2026-12-16
+
+Re-checked against the Artificial Analysis Intelligence Index
+(snapshot dated 2026-12-15, via
+https://data.prompt20.com/leaderboard/intelligence-index and
+https://modelhunt.ai/guides/best-ai-models/, both republishing AA
+data) and LMArena (Text board published 2026-11-22; WebDev board
+2026-12-13; via https://www.benchleader.com/benchmarks/lmarena_text
+and https://github.com/arielshakaramiro/llm-leaderboard-tracker).
+The primary AA and LMArena sites were not scraped directly; scores
+below are as republished by those trackers, which is a weaker source
+than the primary boards and is labelled as such.
+
+Artificial Analysis Intelligence Index (higher is better), models in
+this catalog: Claude Fable 5.2 — 65; GPT-6.3 Astra — 64; Gemini 4
+Neon — 62; Gemini 4 Carbon — 60; Claude Opus 5.5 — 59; GPT-6.2 Sol —
+57; Claude Sonnet 5.5 — 55; Gemini 4 Hydrogen — 54 (not in catalog);
+GPT-6.1 Terra — 51; Claude Haiku 5.5 — 37; DeepSeek V4.1 Flash — 32;
+GPT-6 Luna — 28; Gemini 3.5 Flash-Lite — 12. LMArena Text (human
+preference): Gemini 4 Carbon #1 (1527), Gemini 4 Neon #3 (1512),
+Claude Opus 5.5 #5 (1507). LMArena WebDev: GPT-6.3 Astra #1 (1951),
+Claude Opus 5.5 #2 (1818), Claude Fable 5.2 #3 (1817), Claude Sonnet
+5.5 #5 (1771).
+
+Findings, and what changed (nothing — with reasons):
+
+- **Tier 1 holds.** Fable 5.2, GPT-6.3 Astra and Gemini 4 Carbon are
+  each provider's flagship and sit at or near the top of both
+  boards. No change.
+- **Gemini 4 Neon vs Carbon is genuinely ambiguous.** AA scores Neon
+  (62) above Carbon (60) and Neon is cheaper ($3/$15 vs $4/$20);
+  LMArena Text ranks Carbon #1 and Neon #3. The boards disagree, so
+  the provider-positioning placement (Carbon tier 1, Neon tier 2)
+  stands, but a "must stay frontier" user is arguably overpaying for
+  Carbon on AA's evidence. Flagged here rather than silently
+  re-tiered; the top-3 comparison already surfaces Neon next to
+  Carbon on price.
+- **Tier 2 / tier 3 boundary holds.** Opus 5.5 (59) and GPT-6.2 Sol
+  (57) sit above Sonnet 5.5 (55) and Terra (51), matching the
+  tier-2/tier-3 split. Sonnet 5.5's WebDev rank (#5) is strong for a
+  tier-3 model; it stays tier 3 because code generation's minimum
+  tier is 2 and Sonnet is the *recommendation* users downgrade to
+  for chat/RAG, not a code floor.
+- **Tier 4 has a wide internal spread** (Haiku 5.5 at 37 vs
+  Flash-Lite at 12). Both are "smallest model" placements; the tier
+  means "verifiable work only", and within tier 4 the engine picks
+  cheapest-first, which can mean recommending a much weaker model
+  than another tier-4 option at a similar price. Known limitation;
+  a within-tier quality floor is a Day 4 candidate.
+- **DeepSeek V4 Pro could not be verified cleanly.** One tracker
+  (https://www.masterthemesh.com/solo/blog/ai-models-december-2026/,
+  read 2026-12-14 data) lists DeepSeek V4 Pro at AA 23 — below
+  DeepSeek V4.1 Flash (32), which contradicts DeepSeek's own
+  flagship positioning and is likely an effort-setting artefact.
+  Placement (tier 2) is kept on provider positioning and marked
+  unverified rather than re-tiered on a single conflicting number.
+- **Prices spot-checked 2026-12-16** against the same trackers'
+  republished list prices: Fable 5.2 $8/$40, GPT-6.3 Astra $8/$40,
+  Gemini 4 Neon $3/$15, Gemini 4 Carbon $4/$20, Opus 5.5 $4/$20,
+  GPT-6.2 Sol $2/$10, Sonnet 5.5 $2/$10, Terra $1/$5, Luna
+  $0.10/$0.50, Haiku 5.5 $0.10/$0.50, Flash-Lite $0.30/$2.50,
+  DeepSeek V4 Pro $1.32/$3.96 — all match `pricing.ts`. GPT-OSS 120B
+  typical hosted price is listed at $0.15/$0.60 elsewhere; the
+  catalog carries Groq's own $0.33/$0.71, which is the correct
+  provider-specific price for the Groq line. No price changes.

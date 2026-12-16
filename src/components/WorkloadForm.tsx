@@ -93,7 +93,7 @@ export default function WorkloadForm({ lines, onChange }: Props) {
               <label htmlFor={`${line.id}-req`}>Requests / month</label>
               <input
                 id={`${line.id}-req`}
-                type="number" min={0} step={100}
+                type="number" inputMode="numeric" min={0} step={100}
                 value={line.requestsPerMonth}
                 onChange={(e) => onChange(updateLine(lines, line.id, { requestsPerMonth: Math.max(0, Number(e.target.value) || 0) }))}
               />
@@ -102,7 +102,7 @@ export default function WorkloadForm({ lines, onChange }: Props) {
               <label htmlFor={`${line.id}-in`}>Avg input tokens / request</label>
               <input
                 id={`${line.id}-in`}
-                type="number" min={0}
+                type="number" inputMode="numeric" min={0}
                 value={line.avgInputTokens}
                 onChange={(e) => onChange(updateLine(lines, line.id, { avgInputTokens: Math.max(0, Number(e.target.value) || 0) }))}
               />
@@ -111,7 +111,7 @@ export default function WorkloadForm({ lines, onChange }: Props) {
               <label htmlFor={`${line.id}-out`}>Avg output tokens / request</label>
               <input
                 id={`${line.id}-out`}
-                type="number" min={0}
+                type="number" inputMode="numeric" min={0}
                 value={line.avgOutputTokens}
                 onChange={(e) => onChange(updateLine(lines, line.id, { avgOutputTokens: Math.max(0, Number(e.target.value) || 0) }))}
               />

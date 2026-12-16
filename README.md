@@ -101,4 +101,7 @@ falls back to the manual form. The LLM never touches the math.
 - `src/app/` — Next.js pages (form + results on `/`)
 - `src/components/` — workload form, results view
 - `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md` — the evidence
+- `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`,
+  `CUSTOMER_CONVERSATIONS.md` — entrepreneurial files (drafts started
+  Day 2; customer conversations record only real ones)
 - `BUILD_LOG.md`, `DEVLOG.md`, `TESTS.md` — the working record

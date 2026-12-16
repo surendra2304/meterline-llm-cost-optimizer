@@ -16,6 +16,10 @@ export default function ResultsView({ report }: { report: Report }) {
     1,
     ...report.lines.flatMap((l) => l.levers.map((x) => x.savings)),
   );
+  const savingsPct =
+    report.currentMonthly > 0
+      ? Math.round((report.monthlySavings / report.currentMonthly) * 100)
+      : 0;
 
   return (
     <section aria-live="polite" aria-label="Cost optimisation results">
@@ -30,9 +34,13 @@ export default function ResultsView({ report }: { report: Report }) {
           <div className="k">Optimised spend</div>
           <div className="v">{formatUSD(report.optimisedMonthly)} / mo</div>
         </div>
-        <div className="stat">
+        <div className="stat highlight">
           <div className="k">You could save</div>
           <div className="v good">{formatUSD(report.annualSavings)} / year</div>
+          <div className="sub">
+            {formatUSD(report.monthlySavings)} / month — {savingsPct}% of your
+            current bill
+          </div>
         </div>
       </div>
 
@@ -59,6 +67,16 @@ export default function ResultsView({ report }: { report: Report }) {
             {r.recommendedModel.name}
           </h3>
           <p className="muted">{r.reason}</p>
+          <p>
+            <span className="line-saving">
+              Saves {formatUSD(r.monthlySavings)} / month
+            </span>{" "}
+            <span className="muted">
+              ({formatUSD(r.currentMonthlyCost)} →{" "}
+              {formatUSD(r.optimisedMonthlyCost)})
+            </span>
+          </p>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -69,7 +87,7 @@ export default function ResultsView({ report }: { report: Report }) {
             </thead>
             <tbody>
               {r.levers.map((l) => (
-                <tr key={l.lever}>
+                <tr key={l.lever} className={l.savings <= 0 ? "zero" : undefined}>
                   <td>{LEVER_LABELS[l.lever]}</td>
                   <td className="num">{formatUSD(l.savings)}</td>
                   <td>{l.detail}</td>
@@ -84,8 +102,10 @@ export default function ResultsView({ report }: { report: Report }) {
               </tr>
             </tbody>
           </table>
+          </div>
 
           <h3 style={{ marginTop: 20 }}>Top 3 model options</h3>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -96,14 +116,27 @@ export default function ResultsView({ report }: { report: Report }) {
             </thead>
             <tbody>
               {r.topOptions.map((o) => (
-                <tr key={o.model.id}>
-                  <td>{o.model.name}</td>
+                <tr
+                  key={o.model.id}
+                  className={
+                    o.model.id === r.recommendedModel.id
+                      ? "recommended"
+                      : undefined
+                  }
+                >
+                  <td>
+                    {o.model.name}
+                    {o.model.id === r.recommendedModel.id && (
+                      <span className="badge">Recommended</span>
+                    )}
+                  </td>
                   <td className="num">{formatUSD(o.monthlyCost)}</td>
                   <td>{o.tradeOff}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </article>
       ))}
 
@@ -117,6 +150,10 @@ export default function ResultsView({ report }: { report: Report }) {
             0,
           );
           const pct = Math.round((total / Math.max(1, maxLever)) * 100);
+          const share =
+            report.monthlySavings > 0
+              ? Math.round((total / report.monthlySavings) * 100)
+              : 0;
           return (
             <div className="bar-row" key={lever}>
               <span>{LEVER_LABELS[lever]}</span>
@@ -126,7 +163,7 @@ export default function ResultsView({ report }: { report: Report }) {
                   style={{ width: `${Math.max(total > 0 ? 2 : 0, pct)}%` }}
                 />
               </div>
-              <span className="bar-val">{formatUSD(total)}</span>
+              <span className="bar-val">{formatUSD(total)}{total > 0 ? ` (${share}%)` : ""}</span>
             </div>
           );
         })}

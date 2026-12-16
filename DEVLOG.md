@@ -25,3 +25,13 @@ BUILD_LOG.md is the dated record; this is the working notebook.
   model" now pins the correct behaviour (GLM-5.3 Flash for the test mix).
 - `npm install` / `npm test` / `npm run build` — see BUILD_LOG.md Day 1
   for results.
+- Deploy (Day 1 evening): static export pushed to `gh-pages` branch
+  (commit 5d4b49e82edec77a0639f3a17344a50a961f77e5); Pages source gh-pages
+  `/`, legacy build; live at
+  https://surendra2304.github.io/meterline-llm-cost-optimizer/ — HTTP 200
+  verified, hero + form markup served. CI green on latest main
+  (d50fe22e, run 49546355281).
+- push.py does NOT respect .gitignore — tsconfig.tsbuildinfo and
+  next-env.d.ts were pushed in the Day 1 tree despite being ignored.
+  Fixed by adding them to EXCLUDE_FILES; Day 2's first push drops them
+  from the tree. Lesson: push.py's exclusion list must mirror .gitignore.

@@ -62,14 +62,15 @@ header.site { max-width: var(--max); margin: 0 auto; padding: 20px 16px 0; displ
 label { display: block; font-size: 0.875rem; font-weight: 600; margin: 0 0 4px; }
 input, select, textarea {
   width: 100%; font: inherit; color: var(--ink);
-  border: 1px solid #d0d5dd; border-radius: 8px; padding: 9px 12px;
+  border: 1px solid #d0d5dd; border-radius: 8px; padding: 10px 12px;
+  min-height: 44px;
   background: #fff; margin-bottom: 12px;
 }
 input:focus, select:focus, textarea:focus, button:focus-visible {
   outline: 3px solid #b2ddff; outline-offset: 1px; border-color: var(--accent);
 }
 textarea { min-height: 84px; resize: vertical; }
-input[type="range"] { padding: 0; }
+input[type="range"] { padding: 0; min-height: 44px; accent-color: var(--accent); }
 
 .grid { display: grid; gap: 0 16px; }
 @media (min-width: 640px) {
@@ -80,13 +81,14 @@ input[type="range"] { padding: 0; }
 button {
   font: inherit; font-weight: 600; cursor: pointer;
   border-radius: 8px; padding: 10px 18px; border: 1px solid transparent;
+  min-height: 44px;
 }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { background: #1849a9; }
 .btn-ghost { background: #fff; border-color: #d0d5dd; color: var(--ink); }
 .btn-ghost:hover { background: var(--bg-soft); }
 .btn-danger { background: #fff; border-color: #fda29b; color: #b42318; }
-.btn-sm { padding: 6px 12px; font-size: 0.875rem; }
+.btn-sm { padding: 8px 14px; font-size: 0.875rem; min-height: 44px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 
@@ -120,3 +122,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 footer.site { max-width: var(--max); margin: 0 auto; padding: 24px 16px 48px; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.875rem; }
 footer.site a { color: var(--faint); }
+
+/* Day 2: results polish + mobile table safety */
+.stat .sub { font-size: 0.875rem; color: var(--muted); margin-top: 2px; }
+.stat.highlight { border-color: #a6f4c5; background: var(--good-bg); }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-wrap table { min-width: 420px; }
+tr.recommended td { background: var(--good-bg); font-weight: 600; }
+tr.zero td { color: var(--faint); }
+.badge {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  background: var(--good); color: #fff; border-radius: 999px;
+  padding: 2px 8px; margin-left: 8px; vertical-align: middle;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.line-saving { font-weight: 700; color: var(--good); }
+@media (max-width: 480px) {
+  .bar-row { grid-template-columns: 88px 1fr 72px; font-size: 0.82rem; }
+  h1 { font-size: 1.7rem; }
+  .card { padding: 16px; }
+}

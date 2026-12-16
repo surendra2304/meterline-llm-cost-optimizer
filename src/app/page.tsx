@@ -111,7 +111,7 @@ export default function Home() {
     <main>
       <header className="site">
         <Link className="brand" href="/">Meterline<span> Cost Optimizer</span></Link>
-        <span className="tag">Free · No login · Prices checked 15 Dec 2026</span>
+        <span className="tag">Free · No login · Prices checked 16 Dec 2026</span>
       </header>
 
       <section className="hero">
@@ -179,6 +179,7 @@ export default function Home() {
             <input
               id="lead-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -197,7 +198,7 @@ export default function Home() {
         <p>
           Meterline is a fictional company created for the Credex take-home.
           Prices are list prices from official provider pages, checked
-          15 Dec 2026 — see PRICING_SOURCES.md in the repo. The cost math is
+          15–16 Dec 2026 — see PRICING_SOURCES.md in the repo. The cost math is
           deterministic code; the only AI in this tool fills the form above.
         </p>
         <p>
