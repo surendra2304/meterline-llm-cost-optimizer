@@ -5,6 +5,7 @@ import Link from "next/link";
 import WorkloadForm from "../components/WorkloadForm";
 import ResultsView from "../components/ResultsView";
 import { computeReport } from "../lib/engine";
+import { intakeLineToWorkload, type IntakeLine } from "../lib/schema";
 import type { WorkloadLine } from "../lib/types";
 
 const STORAGE_KEY = "meterline-workload-v1";
@@ -54,6 +55,13 @@ export default function Home() {
   const [hydrated, setHydrated] = useState(false);
   const [intakeText, setIntakeText] = useState("");
   const [intakeNote, setIntakeNote] = useState<string | null>(null);
+  const [intakeBusy, setIntakeBusy] = useState(false);
+  // AI-extracted lines waiting for review. While this is set, the
+  // results are hidden: nothing is calculated until the user confirms.
+  const [pending, setPending] = useState<WorkloadLine[] | null>(null);
+  const [pendingInferred, setPendingInferred] = useState<
+    Record<string, Record<string, boolean>>
+  >({});
   const [email, setEmail] = useState("");
   const [leadSaved, setLeadSaved] = useState(false);
 
@@ -85,15 +93,66 @@ export default function Home() {
     }
   }, [lines]);
 
-  function handleIntake() {
-    // The LLM intake endpoint (/api/intake) ships with the Vercel deploy
-    // (Day 3–4). Until then the tool works end to end without AI, and
-    // the manual form below is the fallback — exactly as the brief
-    // requires. Never silently pretend the AI ran.
-    setIntakeNote(
-      "AI intake is not connected yet — it ships with the server deploy on Day 3. " +
-        "Your description is saved below; for now, fill in the manual form and the numbers still work end to end.",
-    );
+  async function handleIntake() {
+    if (!intakeText.trim()) {
+      setIntakeNote("Describe your workload first — or just use the manual form below.");
+      return;
+    }
+    setIntakeBusy(true);
+    setIntakeNote(null);
+    try {
+      // Relative path: resolves to /api/intake on the server deploy,
+      // and 404s on the static GitHub Pages build (fallback below).
+      const res = await fetch("api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: intakeText }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok: true; lines: IntakeLine[] }
+        | { ok: false; error?: string }
+        | null;
+      if (!res.ok || !data || !data.ok) {
+        setIntakeNote(
+          (data && !data.ok && data.error) ||
+            "AI intake is unavailable on this deployment. Fill in the manual form below instead — the cost math works exactly the same.",
+        );
+        return;
+      }
+      const stamp = Date.now();
+      const extracted = data.lines.map((l, i) =>
+        intakeLineToWorkload(l, `intake-${stamp}-${i}`),
+      );
+      const inferred: Record<string, Record<string, boolean>> = {};
+      data.lines.forEach((l, i) => {
+        inferred[extracted[i].id] = l.inferred ?? {};
+      });
+      setPending(extracted);
+      setPendingInferred(inferred);
+      setIntakeNote(
+        "Here is what the AI extracted. Review and edit every value — fields marked “inferred” were estimated, not read from your words. Nothing is calculated until you confirm.",
+      );
+    } catch {
+      setIntakeNote(
+        "AI intake could not be reached. Fill in the manual form below instead — the cost math works exactly the same.",
+      );
+    } finally {
+      setIntakeBusy(false);
+    }
+  }
+
+  function confirmPending() {
+    if (!pending) return;
+    setLines(pending);
+    setPending(null);
+    setPendingInferred({});
+    setIntakeNote("Workload updated from your description. The breakdown below is calculated by deterministic code, not AI.");
+  }
+
+  function discardPending() {
+    setPending(null);
+    setPendingInferred({});
+    setIntakeNote("Discarded the AI extraction. Your manual form below is unchanged.");
   }
 
   function handleLeadSubmit(e: React.FormEvent) {
@@ -141,8 +200,8 @@ export default function Home() {
           placeholder="We run a support bot on GPT-6-class, 40k chats a month…"
         />
         <div className="row">
-          <button type="button" className="btn-primary" onClick={handleIntake}>
-            Turn this into workload lines
+          <button type="button" className="btn-primary" onClick={handleIntake} disabled={intakeBusy}>
+            {intakeBusy ? "Reading your description…" : "Turn this into workload lines"}
           </button>
         </div>
         {intakeNote && <div className="notice info" role="status">{intakeNote}</div>}
@@ -153,14 +212,35 @@ export default function Home() {
         </p>
       </section>
 
-      <h2>Your workload</h2>
-      <p className="muted">
-        Fill in each line below. Your entries are saved in this browser and
-        survive a reload.
-      </p>
-      <WorkloadForm lines={lines} onChange={setLines} />
-
-      {report && <ResultsView report={report} />}
+      {pending ? (
+        <>
+          <h2>Review the extracted workload</h2>
+          <p className="muted">
+            Edit anything that looks wrong. Results stay hidden until you
+            confirm — the AI fills the form, you approve it, then
+            deterministic code does the math.
+          </p>
+          <WorkloadForm lines={pending} onChange={setPending} inferred={pendingInferred} />
+          <div className="row">
+            <button type="button" className="btn-primary" onClick={confirmPending}>
+              Looks right — calculate my savings
+            </button>
+            <button type="button" className="btn-ghost" onClick={discardPending}>
+              Discard and use the manual form
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>Your workload</h2>
+          <p className="muted">
+            Fill in each line below. Your entries are saved in this browser and
+            survive a reload.
+          </p>
+          <WorkloadForm lines={lines} onChange={setLines} />
+          {report && <ResultsView report={report} />}
+        </>
+      )}
 
       <section className="card soft" aria-label="Save your report">
         <h2 style={{ marginTop: 0 }}>Save your report</h2>

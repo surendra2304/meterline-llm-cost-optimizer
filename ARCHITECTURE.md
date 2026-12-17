@@ -32,12 +32,12 @@ flowchart LR
   RES -->|email| LEAD["/api/leads\nSupabase + Resend"]
   RES -->|public URL| REP["/report/[id]\nOG image (next/og)"]
   LEAD -->|report link| EMAIL[Transactional email]
-  subgraph Static ["Static export (Day 1–2, GitHub Pages)"]
+  subgraph Static ["Static export (GitHub Pages, live)"]
     FORM
     ENG
     RES
   end
-  subgraph Server ["Vercel (Day 3–4)"]
+  subgraph Server ["Vercel (Day 3 code; deploy pending account connection)"]
     INTAKE
     LEAD
     REP
@@ -73,10 +73,15 @@ flowchart LR
   well under $0.01.
 - **Rate limiting:** per-IP, 10 intake calls per hour (in-memory counter
   on the route handler; a shared store replaces it at 10k reports/day).
-- **Hard daily spend cap: $5/day.** The route handler keeps a running
-  total of estimated intake cost in Supabase; once the day's total would
+- **Hard daily spend cap: $5/day.** The route handler counts worst-case
+  estimated cost BEFORE every call (plus a 1,000-call/day backstop,
+  ~$2.70 worst case at Flash-Lite prices); once the day's total would
   exceed $5, the endpoint returns 429 and the UI falls back to the manual
-  form with a message. The cap is checked before every call, not after.
+  form with a message. Honest limitation: the counters are in-memory per
+  server instance, so on a multi-instance deploy the cap is per-instance,
+  not global. Day 4 moves the counter into the database alongside lead
+  storage; until then the per-IP limit (10/hour) and the tiny per-call
+  cost bound the realistic exposure.
 - **Latency:** the intake call is the only network round-trip before the
   form renders; the cost math runs locally in under a millisecond, so the
   results page never waits on a model.

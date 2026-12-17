@@ -33,6 +33,24 @@ Run with `npm test` (vitest). CI runs them on every push to main.
 | 5 | rejects non-object input and empty line lists | Fail-closed behaviour |
 | 6 | caps the number of lines at 10 | Input cap |
 
+## Intake endpoint — `src/lib/intake.test.ts`
+
+| # | Test | What it covers |
+| --- | --- | --- |
+| 1 | returns validated lines on a well-formed LLM answer | Happy path; key sent as provider header, never in URL |
+| 2 | falls back to the manual form when no key is configured | AI-off path (503 + fallback) |
+| 3 | falls back when the LLM returns invalid JSON | Unparseable output |
+| 4 | falls back when the LLM output fails schema validation | Unknown model id rejected end to end |
+| 5 | falls back on provider error and on timeout | 429 from provider; 8s abort |
+| 6 | rejects empty and over-long descriptions without calling the LLM | 2,000-char input cap |
+| 7 | rate-limits per IP after 10 calls in an hour | Abuse protection; other IPs unaffected |
+| 8 | stops at the $5/day spend cap, checked before the call | Cost safety; LLM not called once capped |
+| 9 | worst-case cost per call keeps 1,000 calls under the $5 cap | Cap arithmetic at list prices |
+
+Total: 30 automated tests (15 engine + 6 schema + 9 intake), all passing
+2026-12-17. The 10 live prompt cases (real model, real outputs, schema
+validation of each) are recorded in PROMPTS.md.
+
 ## Manual checks (not automated — run before each deploy)
 
 1. **Form persistence:** fill the form, reload the page, confirm every
@@ -41,8 +59,11 @@ Run with `npm test` (vitest). CI runs them on every push to main.
    Accessibility ≥ 90, Best Practices ≥ 90.
 3. **Low-savings path:** a workload already on the cheapest model shows
    the honest "already efficient" message, not invented savings.
-4. **Intake fallback (from Day 3):** with the LLM endpoint disabled, the
-   manual form works end to end and the fallback message is shown.
+4. **Intake fallback:** with no `GEMINI_API_KEY` set, `POST /api/intake`
+   returns 503 with `fallback: true` and the manual form works end to
+   end (verified locally 2026-12-17, plus empty/bad-JSON 400s). On the
+   static GitHub Pages build the endpoint 404s and the same fallback
+   message shows.
 5. **No secrets:** `grep -r` the built `out/` directory for the Gemini
    key pattern before every deploy; the key must never appear in the
    client bundle.

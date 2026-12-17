@@ -24,17 +24,23 @@ npm install
 npm run dev        # http://localhost:3000
 npm test           # vitest
 npm run lint && npm run typecheck
-npm run build      # static export into out/
+npm run build      # server build (Vercel); DEPLOY_TARGET=gh-pages for static export
 ```
 
 ## Deploy
 
-- **Day 1–2 (static):** `DEPLOY_TARGET=gh-pages npm run build`, push
+- **Static (live now):** `DEPLOY_TARGET=gh-pages npm run build`, push
   `out/` to the `gh-pages` branch. No server: the AI intake falls back
   to the manual form, and lead capture stores locally.
-- **Day 3–4 (full):** Vercel. `output: "export"` is removed from
-  `next.config.ts` and the `/api/intake` and `/api/leads` route handlers
-  go live. See ARCHITECTURE.md.
+  https://surendra2304.github.io/meterline-llm-cost-optimizer/
+- **Server (Day 3 code, deploy pending account connection):** Vercel.
+  The default build (no `DEPLOY_TARGET`) is a full Next.js server with
+  `POST /api/intake` live as a route handler; set `GEMINI_API_KEY` in
+  Vercel environment variables (never in the repo) and deploy. The
+  intake was verified locally and against the real model on
+  2026-12-17 (see PROMPTS.md); the Vercel project itself still needs
+  the owner's account connection, so no Vercel URL is claimed yet.
+  `/api/leads` lands Day 4. See ARCHITECTURE.md.
 
 ## Environment variables
 

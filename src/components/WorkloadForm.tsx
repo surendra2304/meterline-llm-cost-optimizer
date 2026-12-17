@@ -23,13 +23,27 @@ const PROVIDERS = [...new Set(MODELS.map((m) => m.provider))];
 interface Props {
   lines: WorkloadLine[];
   onChange: (lines: WorkloadLine[]) => void;
+  /** AI-review mode: per-line map of fields the LLM inferred (estimated). */
+  inferred?: Record<string, Record<string, boolean>>;
 }
+
+const FIELD_LABELS: Record<string, string> = {
+  label: "name",
+  modelId: "model",
+  requestsPerMonth: "requests/month",
+  avgInputTokens: "input tokens",
+  avgOutputTokens: "output tokens",
+  taskType: "task type",
+  quality: "quality",
+  repeatedPrefixShare: "repeated prefix share",
+  batchableShare: "batchable share",
+};
 
 function updateLine(lines: WorkloadLine[], id: string, patch: Partial<WorkloadLine>): WorkloadLine[] {
   return lines.map((l) => (l.id === id ? { ...l, ...patch } : l));
 }
 
-export default function WorkloadForm({ lines, onChange }: Props) {
+export default function WorkloadForm({ lines, onChange, inferred }: Props) {
   return (
     <div>
       {lines.map((line, i) => (
@@ -46,6 +60,17 @@ export default function WorkloadForm({ lines, onChange }: Props) {
               </button>
             )}
           </div>
+
+          {inferred?.[line.id] &&
+            Object.keys(inferred[line.id]).filter((k) => inferred[line.id][k]).length > 0 && (
+              <p className="notice info" role="status">
+                Inferred by AI (estimated, please check):{" "}
+                {Object.keys(inferred[line.id])
+                  .filter((k) => inferred[line.id][k])
+                  .map((k) => FIELD_LABELS[k] ?? k)
+                  .join(", ")}
+              </p>
+            )}
 
           <label htmlFor={`${line.id}-label`}>What is this workload?</label>
           <input

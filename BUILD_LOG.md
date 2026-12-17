@@ -87,3 +87,67 @@ reasons above.
 conversation; Vercel deploy with `/api/intake` (server-side key,
 schema validation, manual-form fallback); retry a real Lighthouse
 run against whichever URL is live.
+
+## Day 3 — 2026-12-17
+
+**Hours worked:** 2
+
+**Shipped today:** Plain-English intake end to end in code:
+`POST /api/intake` route handler calling Gemini 3.5 Flash-Lite
+(temperature 0, JSON mode, 1,024 max output tokens, 8s timeout) with
+the prompt in `src/lib/intake-prompt.ts` quoted verbatim in PROMPTS.md
+(v2: provider defaults, per-day/week/year conversion, round-estimate
+rule); schema validation of every LLM answer in code; review-and-edit
+step in the UI with inferred fields listed per line and results hidden
+until the user confirms; manual-form fallback on every failure path
+(no key, timeout, provider error, invalid JSON, schema mismatch, rate
+limit, daily cap); abuse protection (2,000-char input cap, 10
+calls/hour/IP, $5/day spend cap counted before each call plus a
+1,000-call/day backstop — in-memory per instance for now, documented
+honestly in ARCHITECTURE.md). The LLM only fills the form; all cost
+math stays deterministic. 9 new intake tests (30 total, all passing;
+lint and typecheck clean). The v2 prompt was run for real against the
+live model on 10 workload descriptions including the documented
+breaking case ("We use Claude for everything, maybe a million
+requests, not sure about tokens" → one line, Claude Sonnet default,
+1,000,000/month, round inferred token estimates, everything estimated
+flagged): 9/10 produced schema-valid lines, the 10th (no workload at
+all) correctly returned an empty list and fell back. Full inputs,
+outputs and verdicts are in PROMPTS.md. `next.config.ts` now builds a
+full server by default (Vercel) and a static export only under
+`DEPLOY_TARGET=gh-pages`; `vercel.json` added. Local verification:
+server build serves `/` (200) and `/api/intake` returns 503 +
+`fallback: true` with no key configured, 400 on empty/bad JSON; the
+client bundle and repo contain no key (grep-verified).
+
+**Learned:** The breaking case behaves exactly as hoped once provider
+defaults and the round-estimate rule exist — vague in, visibly-round
+flagged estimates out, no invented precision. One judgement call to
+watch: "Gemini … quality is critical" picked the frontier model over
+the provider default; it is marked inferred and the review step is the
+mitigation. Also: Lighthouse still cannot run from this environment —
+PageSpeed Insights API returned 429 (daily quota 0 for the shared
+project), the only Chrome refuses headless startup
+("Hatch WebGL domain policy is required for browser startup"), and a
+downloadable Chrome build returned 403. No scores are claimed; the
+Day 2 manual audit stands, re-checked today against the live page
+(lang, viewport, theme-color, OG/Twitter tags, icon 200, labelled
+inputs, 112 kB First Load JS, HTTPS).
+
+**Stuck on:** The Vercel deploy itself. The Vercel connector is not
+connected to any account (`status: not_connected`), and connecting it
+needs the account owner to sign in — that step cannot be done from
+this build environment, and no Vercel URL is claimed until it exists.
+Everything Vercel needs is ready: server build, `vercel.json`, and one
+environment variable (`GEMINI_API_KEY`, server-only; a fresh free-tier
+key in Google AI Studio is the right source, pasted into Vercel env
+vars by the owner — never into the repo). Until then the live site
+remains the GitHub Pages static build, where intake correctly falls
+back to the manual form. First customer conversation also still
+outstanding (needs my own network; not fabricated).
+
+**Tomorrow:** Connect Vercel, set `GEMINI_API_KEY`, deploy, verify
+`/api/intake` live (success + fallback), run Lighthouse against the
+Vercel URL; Day 4 backend (Supabase leads, Resend email, shared
+rate-limit/cap counters, shareable `/report/[id]` + OG image);
+customer conversations.
