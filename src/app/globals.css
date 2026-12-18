@@ -142,3 +142,7 @@ tr.zero td { color: var(--faint); }
   h1 { font-size: 1.7rem; }
   .card { padding: 16px; }
 }
+
+/* Day 4: shareable report + lead form */
+a.btn-primary { display: inline-block; font-weight: 600; text-decoration: none; border-radius: 8px; padding: 10px 18px; min-height: 44px; }
+select { width: 100%; font: inherit; padding: 10px 12px; min-height: 44px; border: 1px solid #d0d5dd; border-radius: 8px; background: #fff; color: var(--ink); margin-bottom: 14px; }

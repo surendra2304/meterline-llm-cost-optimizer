@@ -7,7 +7,13 @@
  * without a server.
  */
 import { NextResponse } from "next/server";
-import { handleIntake, newIntakeState } from "../../../lib/intake";
+import {
+  handleIntake,
+  newIntakeState,
+  RATE_LIMIT_PER_HOUR,
+} from "../../../lib/intake";
+import { clientIp } from "../../../lib/ratelimit";
+import { getStore } from "../../../lib/store";
 
 // One limiter state per server instance (see intake.ts header).
 const state = newIntakeState();
@@ -20,13 +26,14 @@ export async function POST(request: Request) {
   } catch {
     description = undefined;
   }
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
+  const ip = clientIp(request);
   const result = await handleIntake(description, ip, {
     apiKey: process.env.GEMINI_API_KEY,
     state,
+    usageStore: getStore(),
   });
-  return NextResponse.json(result.body, { status: result.status });
+  return NextResponse.json(result.body, {
+    status: result.status,
+    headers: { "X-RateLimit-Limit": String(RATE_LIMIT_PER_HOUR) },
+  });
 }

@@ -10,8 +10,10 @@ dates. Until one happens, it says so.
 - **2026-12-16 (Day 2): no conversation held yet.** Outreach script
   and candidate channels prepared below. This needs Surendra's own
   network — nobody was messaged impersonating him, and no stranger
-  was spammed. Target: first conversation by Day 3, all three by
-  Day 5.
+  was spammed.
+- **2026-12-18 (Day 4): still none held.** Recorded honestly rather
+  than filled in; this section will only ever list conversations that
+  actually happened.
 
 ## Candidate channels (from Surendra's known network, no invented names)
 

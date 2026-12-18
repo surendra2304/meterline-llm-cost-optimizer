@@ -37,7 +37,7 @@ flowchart LR
     ENG
     RES
   end
-  subgraph Server ["Vercel (Day 3 code; deploy pending account connection)"]
+  subgraph Server ["Vercel (live)"]
     INTAKE
     LEAD
     REP
@@ -71,17 +71,24 @@ flowchart LR
 - **Input caps:** 2,000 characters per description, 10 lines max out,
   temperature 0, max 1,024 output tokens. A single intake call costs
   well under $0.01.
-- **Rate limiting:** per-IP, 10 intake calls per hour (in-memory counter
-  on the route handler; a shared store replaces it at 10k reports/day).
-- **Hard daily spend cap: $5/day.** The route handler counts worst-case
-  estimated cost BEFORE every call (plus a 1,000-call/day backstop,
-  ~$2.70 worst case at Flash-Lite prices); once the day's total would
-  exceed $5, the endpoint returns 429 and the UI falls back to the manual
-  form with a message. Honest limitation: the counters are in-memory per
-  server instance, so on a multi-instance deploy the cap is per-instance,
-  not global. Day 4 moves the counter into the database alongside lead
-  storage; until then the per-IP limit (10/hour) and the tiny per-call
-  cost bound the realistic exposure.
+- **Rate limiting:** per-IP sliding window — 10 intake calls/hour and
+  5 lead saves/hour (`src/lib/ratelimit.ts`, `X-RateLimit-*` headers on
+  responses, `Retry-After` on 429). The limiter is in-memory per server
+  instance; a shared store (Upstash Redis) replaces it at 10k
+  reports/day. Rate-limited requests never consume spend-cap budget.
+- **Hard daily spend cap: $5/day.** Worst-case estimated cost per call
+  (input tokens ≈ (system prompt + description chars)/4 at $0.30/1M,
+  plus the full 1,024-token output cap at $2.50/1M — under $0.01/call)
+  is counted BEFORE every call, in the persistent backend counter
+  (`daily_usage` in Supabase via an atomic RPC, or `usage/<day>.json`
+  in the private Blob store) as well as in memory; a 1,000-call/day
+  backstop (~$2.70 worst case) also applies. Once the day's total
+  would exceed $5, the endpoint returns 429 and the UI falls back to
+  the manual form with a message. If the backend read fails, the
+  in-memory counter still caps that instance — the endpoint never runs
+  uncapped. Known race: the Blob counter is read-modify-write, so two
+  concurrent intakes can under-count by at most one call's estimate
+  (~$0.003); the Supabase RPC increment is atomic.
 - **Latency:** the intake call is the only network round-trip before the
   form renders; the cost math runs locally in under a millisecond, so the
   results page never waits on a model.
@@ -120,3 +127,37 @@ flowchart LR
 - No auth anywhere: reports are public by design (the growth loop), and
   lead data is separated from report data so a public URL can never leak
   an email.
+
+## Day 4 backend: leads, reports, email
+
+- **Storage (`src/lib/store.ts`):** two adapters behind one interface.
+  Supabase is preferred when `SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY` are set (plain PostgREST fetch, schema +
+  RLS in `supabase/schema.sql`; leads are service-role-only, never
+  readable with the anon key). The live deployment currently uses a
+  **private Vercel Blob store** (`BLOB_READ_WRITE_TOKEN`, auto-set by
+  Vercel when the store was connected to the project), because creating
+  a Supabase project needs an interactive account sign-in that was not
+  available to the Day 4 build environment. Switching is env-only: set
+  the two Supabase variables and the adapter changes with no code edit.
+  With neither configured, `/api/leads` returns an honest 503 instead
+  of pretending a report was saved.
+- **Lead capture (`POST /api/leads`):** email required; company, role
+  and monthly-spend band optional. The server recomputes the report
+  from the submitted workload lines — client totals are never trusted.
+  The lead record (with email) and the public report are stored
+  separately; the public report contains no email/company/role by
+  construction, so `/report/[id]` cannot leak them.
+- **Shareable report:** `/report/[id]` (unguessable 12-char id) renders
+  the stored report with Open Graph + Twitter `summary_large_image`
+  tags and a per-report dynamic OG image (`next/og`) showing the
+  annual savings figure.
+- **Transactional email (`src/lib/email.ts`):** Resend, server-side
+  `RESEND_API_KEY` only. Until a Resend account/key exists the API
+  returns `emailStatus: "not_configured"` and the UI shows the report
+  link with that stated plainly — no email is claimed sent. Default
+  sender is Resend's sandbox `onboarding@resend.dev` (delivers only to
+  the account owner until a domain is verified; set `RESEND_FROM`
+  after verification).
+- **Health:** `GET /api/health` reports which features are configured
+  (booleans + backend kind only, never key values).

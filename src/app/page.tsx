@@ -63,7 +63,13 @@ export default function Home() {
     Record<string, Record<string, boolean>>
   >({});
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [spendBand, setSpendBand] = useState("");
   const [leadSaved, setLeadSaved] = useState(false);
+  const [leadBusy, setLeadBusy] = useState(false);
+  const [leadNote, setLeadNote] = useState<string | null>(null);
+  const [reportUrl, setReportUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setLines(loadLines());
@@ -155,15 +161,56 @@ export default function Home() {
     setIntakeNote("Discarded the AI extraction. Your manual form below is unchanged.");
   }
 
-  function handleLeadSubmit(e: React.FormEvent) {
+  async function handleLeadSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.includes("@")) return;
+    setLeadBusy(true);
+    setLeadNote(null);
     try {
-      localStorage.setItem(LEAD_KEY, JSON.stringify({ email, at: new Date().toISOString() }));
+      const res = await fetch("api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          company: company || undefined,
+          role: role || undefined,
+          spendBand: spendBand || undefined,
+          lines,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok: true; reportUrl: string; emailStatus: string }
+        | { ok: false; error?: string }
+        | null;
+      if (!res.ok || !data || !data.ok) {
+        setLeadNote(
+          (data && !data.ok && data.error) ||
+            "We could not save your report on this deployment. Your results above are still yours to screenshot.",
+        );
+        return;
+      }
+      setReportUrl(data.reportUrl);
+      setLeadSaved(true);
+      setLeadNote(
+        data.emailStatus === "sent"
+          ? "Saved — your report link is on its way to your inbox, and here it is too:"
+          : "Saved — here is your shareable report link (email sending is not switched on for this deployment yet, so keep this link):",
+      );
+      try {
+        localStorage.setItem(
+          LEAD_KEY,
+          JSON.stringify({ email, reportUrl: data.reportUrl, at: new Date().toISOString() }),
+        );
+      } catch {
+        /* ignore */
+      }
     } catch {
-      /* ignore */
+      setLeadNote(
+        "We could not reach the report backend. Your results above are still yours to screenshot.",
+      );
+    } finally {
+      setLeadBusy(false);
     }
-    setLeadSaved(true);
   }
 
   return (
@@ -244,16 +291,23 @@ export default function Home() {
 
       <section className="card soft" aria-label="Save your report">
         <h2 style={{ marginTop: 0 }}>Save your report</h2>
-        {leadSaved ? (
-          <p role="status">
-            Saved. When the backend lands (Day 4) your report link will be
-            emailed to you. For now it is stored only in this browser.
-          </p>
+        {leadSaved && reportUrl ? (
+          <div role="status">
+            <p>{leadNote}</p>
+            <p>
+              <a href={reportUrl}>{reportUrl}</a>
+            </p>
+            <p className="small">
+              The public link shows models, volumes and savings only — your
+              email and company are never on it.
+            </p>
+          </div>
         ) : (
           <form onSubmit={handleLeadSubmit}>
             <p className="muted">
-              Enter your email and we&apos;ll send you a link to this report —
-              and tell you when prices drop for your stack.
+              Enter your email and we&apos;ll save this report at its own
+              shareable link and email it to you — and tell you when prices
+              drop for your stack.
             </p>
             <label htmlFor="lead-email">Work email</label>
             <input
@@ -265,10 +319,50 @@ export default function Home() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
             />
-            <button type="submit" className="btn-primary">Email me my report</button>
+            <div className="grid two">
+              <div>
+                <label htmlFor="lead-company">Company (optional)</label>
+                <input
+                  id="lead-company"
+                  type="text"
+                  autoComplete="organization"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Acme"
+                />
+              </div>
+              <div>
+                <label htmlFor="lead-role">Role (optional)</label>
+                <input
+                  id="lead-role"
+                  type="text"
+                  autoComplete="organization-title"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  placeholder="Engineering lead"
+                />
+              </div>
+            </div>
+            <label htmlFor="lead-spend">Monthly LLM spend (optional)</label>
+            <select
+              id="lead-spend"
+              value={spendBand}
+              onChange={(e) => setSpendBand(e.target.value)}
+            >
+              <option value="">Prefer not to say</option>
+              <option value="under-100">Under $100/month</option>
+              <option value="100-1000">$100–$1,000/month</option>
+              <option value="1000-10000">$1,000–$10,000/month</option>
+              <option value="10000-plus">Over $10,000/month</option>
+              <option value="not-sure">Not sure</option>
+            </select>
+            <button type="submit" className="btn-primary" disabled={leadBusy}>
+              {leadBusy ? "Saving your report…" : "Email me my report"}
+            </button>
+            {leadNote && <div className="notice info" role="status">{leadNote}</div>}
             <p className="small">
-              No spam, no selling your address. The email backend ships on Day
-              4; until then your address is stored only in this browser.
+              No spam, no selling your address. Your email and company are
+              stored privately and stripped from the public report link.
             </p>
           </form>
         )}

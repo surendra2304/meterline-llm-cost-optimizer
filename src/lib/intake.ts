@@ -12,9 +12,12 @@
  * - hard daily cap: estimated spend is counted BEFORE each call and
  *   the endpoint stops at $5/day (plus a 1,000-call/day backstop,
  *   which at Flash-Lite prices is ~$2.70 worst case).
- * The counters are in-memory per server instance. On a multi-instance
- * deploy that makes the cap per-instance, not global — ARCHITECTURE.md
- * says so plainly, and Day 4 moves the counter to the database.
+ * Day 4: when a backend store is configured, the daily counter is also
+ * persisted there (store.ts) and checked before each call, so the $5
+ * cap is global across instances, not per-instance. The per-IP limit
+ * stays in-memory per instance (documented in ARCHITECTURE.md). If the
+ * store read fails, the in-memory counter still caps this instance —
+ * the endpoint never runs uncapped.
  */
 import { INTAKE_MODEL, SYSTEM_PROMPT, buildUserPrompt } from "./intake-prompt";
 import { validateIntakeOutput, type IntakeLine } from "./schema";
@@ -37,7 +40,14 @@ export interface IntakeResponse {
     | { ok: false; fallback: true; error: string };
 }
 
+export interface UsageStore {
+  getDailyUsage(day: string): Promise<{ calls: number; spendUsd: number }>;
+  addDailyUsage(day: string, spendUsd: number): Promise<{ calls: number; spendUsd: number }>;
+}
+
 export interface IntakeDeps {
+  /** Persistent daily counter (Day 4); optional for tests/static. */
+  usageStore?: UsageStore | null;
   apiKey: string | undefined;
   fetchFn?: typeof fetch;
   now?: () => number;
@@ -111,6 +121,39 @@ export async function handleIntake(
     state.dailySpendUsd = 0;
   }
   const estimated = estimateCallCostUsd(description);
+
+  // Per-IP rate limit checked first (10 calls/hour), so a rate-limited
+  // request never consumes daily spend-cap budget. The hit is recorded
+  // below, once the caps pass.
+  const hourAgo = now() - 60 * 60 * 1000;
+  const hits = (state.hits.get(ip) ?? []).filter((t) => t > hourAgo);
+  if (hits.length >= RATE_LIMIT_PER_HOUR) {
+    state.hits.set(ip, hits);
+    return fail(
+      429,
+      `Too many AI intake requests from your connection (limit ${RATE_LIMIT_PER_HOUR}/hour). ${FALLBACK_SUFFIX}`,
+    );
+  }
+  // Persistent global cap (Day 4): counted BEFORE the call, like the
+  // in-memory one. A store failure falls back to the in-memory counter
+  // below rather than disabling the cap.
+  if (deps.usageStore) {
+    try {
+      const persisted = await deps.usageStore.getDailyUsage(today);
+      if (
+        persisted.calls >= DAILY_CALL_CAP ||
+        persisted.spendUsd + estimated > DAILY_SPEND_CAP_USD
+      ) {
+        return fail(
+          429,
+          `AI intake has hit its daily budget cap and is paused until tomorrow. ${FALLBACK_SUFFIX}`,
+        );
+      }
+      await deps.usageStore.addDailyUsage(today, estimated);
+    } catch {
+      /* fall through to the in-memory cap */
+    }
+  }
   if (
     state.dailyCalls >= DAILY_CALL_CAP ||
     state.dailySpendUsd + estimated > DAILY_SPEND_CAP_USD
@@ -121,16 +164,6 @@ export async function handleIntake(
     );
   }
 
-  // Per-IP rate limit: 10 calls/hour.
-  const hourAgo = now() - 60 * 60 * 1000;
-  const hits = (state.hits.get(ip) ?? []).filter((t) => t > hourAgo);
-  if (hits.length >= RATE_LIMIT_PER_HOUR) {
-    state.hits.set(ip, hits);
-    return fail(
-      429,
-      `Too many AI intake requests from your connection (limit ${RATE_LIMIT_PER_HOUR}/hour). ${FALLBACK_SUFFIX}`,
-    );
-  }
   hits.push(now());
   state.hits.set(ip, hits);
   state.dailyCalls += 1;

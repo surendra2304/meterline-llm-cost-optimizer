@@ -29,26 +29,25 @@ npm run build      # server build (Vercel); DEPLOY_TARGET=gh-pages for static ex
 
 ## Deploy
 
-- **Static (live now):** `DEPLOY_TARGET=gh-pages npm run build`, push
+- **Server (live):** Vercel —
+  https://meterline-llm-cost-optimizer-phi.vercel.app
+  Full Next.js server: `POST /api/intake` (Gemini, server-only key),
+  `POST /api/leads` (lead + public report storage), shareable
+  `/report/[id]` with a dynamic OG image, `GET /api/health`.
+- **Static mirror:** `DEPLOY_TARGET=gh-pages npm run build`, push
   `out/` to the `gh-pages` branch. No server: the AI intake falls back
-  to the manual form, and lead capture stores locally.
+  to the manual form.
   https://surendra2304.github.io/meterline-llm-cost-optimizer/
-- **Server (Day 3 code, deploy pending account connection):** Vercel.
-  The default build (no `DEPLOY_TARGET`) is a full Next.js server with
-  `POST /api/intake` live as a route handler; set `GEMINI_API_KEY` in
-  Vercel environment variables (never in the repo) and deploy. The
-  intake was verified locally and against the real model on
-  2026-12-17 (see PROMPTS.md); the Vercel project itself still needs
-  the owner's account connection, so no Vercel URL is claimed yet.
-  `/api/leads` lands Day 4. See ARCHITECTURE.md.
 
 ## Environment variables
 
 | Variable | Required for | Notes |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | `/api/intake` (server only) | Never in the repo or the client bundle. Free tier is enough; hard daily cap $5, see ARCHITECTURE.md. |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `/api/leads` (server only) | Lead storage. Service-role key is server-only. |
-| `RESEND_API_KEY` | Transactional email | Free tier. Sends the report link. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | `/api/leads` (server only) | Preferred lead/report storage (schema in `supabase/schema.sql`). Service-role key is server-only. |
+| `BLOB_READ_WRITE_TOKEN` | `/api/leads` fallback storage | Private Vercel Blob store; auto-set when connected to the project. Used when Supabase vars are unset. |
+| `RESEND_API_KEY` | Transactional email | Free tier. Sends the report link. Without it the API reports `emailStatus: "not_configured"` honestly. |
+| `RESEND_FROM` | Transactional email sender | Defaults to Resend's sandbox sender until a domain is verified. |
 
 No other secrets exist. `npm run build` fails if a server-only variable
 is referenced from client code.
