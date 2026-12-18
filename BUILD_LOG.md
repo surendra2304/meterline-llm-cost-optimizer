@@ -151,3 +151,74 @@ outstanding (needs my own network; not fabricated).
 Vercel URL; Day 4 backend (Supabase leads, Resend email, shared
 rate-limit/cap counters, shareable `/report/[id]` + OG image);
 customer conversations.
+
+## Day 4 — 2026-12-18
+
+**Hours worked:** 3
+
+**Shipped today:** Lead capture with a real backend, shareable
+reports, and the abuse-protection counters moved server-side.
+`POST /api/leads` (email required; company, role and monthly-spend
+band optional) validates the payload, recomputes the report on the
+server from the submitted workload lines (client totals are never
+trusted), stores the lead privately and a separate public report with
+email/company/role stripped by construction, and returns a shareable
+`/report/[id]` URL (unguessable 12-char id) with Open Graph + Twitter
+`summary_large_image` tags and a per-report dynamic OG image
+(`next/og`) showing the annual savings figure. Storage sits behind one
+interface (`src/lib/store.ts`): Supabase via plain PostgREST fetch is
+preferred when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are set
+(schema + RLS in `supabase/schema.sql`, leads service-role-only), and
+the live deployment uses a private Vercel Blob store provisioned on
+the existing Vercel project today, because creating a Supabase
+project needs an interactive account sign-in that was not available
+to the build environment — switching later is env-only, no code edit,
+and with neither backend configured the endpoint returns an honest
+503 instead of pretending a report was saved. Transactional email is
+wired through Resend (`src/lib/email.ts`, server-only key, sandbox
+sender until a domain is verified) but no Resend account/key exists
+yet, so the API returns `emailStatus: "not_configured"` and the UI
+shows the report link saying exactly that — no email is claimed sent.
+Abuse protection: per-IP sliding-window rate limits on both endpoints
+(10 intake/hour, 5 lead saves/hour, `X-RateLimit-*` headers,
+`Retry-After` on 429; rate-limited requests never consume spend
+budget), and the hard $5/day LLM cap now also counts worst-case
+estimated cost (input ≈ chars/4 at $0.30/1M + full 1,024-token output
+cap at $2.50/1M, under $0.01/call) in the persistent backend counter
+before each call, on top of the in-memory counter and the
+1,000-call/day backstop — so the cap is global across instances, and
+a backend read failure still leaves the instance capped. 10 new tests
+(40 total, all passing; lint, typecheck and production build clean).
+Deployed to the existing Vercel project (commit `757a6e3`, deployment
+READY): live `GET /api/health` returns
+`{intakeConfigured: true, store: "vercel-blob", emailConfigured: false}`,
+home page 200 with the new lead form, unknown report id 404s, and the
+OG image route returns a real PNG. Local server probes verified the
+honest fallbacks (no backend → 503, no key → intake 503 +
+`fallback: true` with rate-limit header).
+
+**Learned:** The honest-fallback pattern from intake generalises:
+every Day 4 dependency (database, email) can be absent and the product
+still tells the truth about what did and didn't happen, which made it
+possible to ship a real backend today instead of blocking on account
+sign-ups. Also, counting the spend cap before the call only works if
+rate limiting is checked first — otherwise a rate-limited abuser burns
+the day's budget without a single LLM call being made; the order is
+now rate-limit check → persistent cap count → LLM call, with a test
+pinning each step.
+
+**Stuck on:** Three things, stated plainly. (1) Supabase and Resend
+accounts still need an interactive sign-in (free tiers, no fee, no
+phone) — until then leads live in the private Blob store and no
+transactional email is sent; the code paths for both are written and
+tested, and activation is setting env vars. (2) Lighthouse still
+cannot run from this environment: PageSpeed Insights API returned 429
+(daily quota) again today and no headless Chrome is available, so
+there are still no Lighthouse scores to report and none are invented;
+the Day 2 manual audit stands. (3) Customer conversations: still
+none held (see CUSTOMER_CONVERSATIONS.md) — not fabricated.
+
+**Tomorrow:** Create the Supabase + Resend accounts, run
+`supabase/schema.sql`, set the env vars, and verify a real lead →
+report → email round-trip live; retry Lighthouse against the Vercel
+URL; Day 5 polish (screenshots, demo video, RETRO draft).
