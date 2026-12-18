@@ -222,3 +222,25 @@ none held (see CUSTOMER_CONVERSATIONS.md) — not fabricated.
 `supabase/schema.sql`, set the env vars, and verify a real lead →
 report → email round-trip live; retry Lighthouse against the Vercel
 URL; Day 5 polish (screenshots, demo video, RETRO draft).
+
+**Day 4 addendum (later on 2026-12-18):** Resend is now live. The
+account was created with Google sign-in, an API key was set in Vercel
+env (Production/Preview/Development, server-only), and the project was
+redeployed. Live verification: `GET /api/health` returns
+`{intakeConfigured: true, store: "vercel-blob", emailConfigured: true}`;
+a real lead-form submission saved the lead, returned the shareable
+`/report/[id]` link, and the transactional email was delivered
+(Resend log: Delivered). The public report page shows no email or
+company, and its dynamic OG image returns a real PNG. A live intake
+probe returned a real AI extraction, not the fallback. Limitation:
+no sending domain is verified yet, so email goes from Resend's
+sandbox sender (`onboarding@resend.dev`), which only delivers to the
+account owner's address until a domain is verified. Supabase remains
+blocked: it offers no Google sign-in, and the GitHub route stalled at
+GitHub device verification (emailed codes expired before entry across
+three attempts; no password was typed and no further resends were
+made). Leads therefore stay in the private Vercel Blob backend; the
+Supabase adapter + schema are in the repo and activation is still
+env-only once the account exists. Lighthouse: still no scores
+(PageSpeed Insights 429, no headless Chrome) — none invented.
+Customer conversations: still none held, not fabricated.
