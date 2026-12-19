@@ -67,6 +67,9 @@ export async function sendReportEmail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(buildReportEmail(args)),
+      // Bounded wait (Day 5): a hung email provider must never hang
+      // the lead save — the report link is returned either way.
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
       return { status: "failed", error: `Resend returned ${res.status}` };

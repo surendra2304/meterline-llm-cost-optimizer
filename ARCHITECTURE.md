@@ -29,7 +29,7 @@ flowchart LR
   INTAKE -->|validated JSON| FORM
   FORM -->|workload lines| ENG["Cost engine\n(deterministic TS)"]
   ENG -->|report| RES[Results page]
-  RES -->|email| LEAD["/api/leads\nSupabase + Resend"]
+  RES -->|email| LEAD["/api/leads\nBlob store (Supabase-ready) + Resend"]
   RES -->|public URL| REP["/report/[id]\nOG image (next/og)"]
   LEAD -->|report link| EMAIL[Transactional email]
   subgraph Static ["Static export (GitHub Pages, live)"]
@@ -60,8 +60,9 @@ flowchart LR
    Every step is pure arithmetic on the price catalog.
 6. The results page renders headline numbers, per-line breakdowns, top-3
    model options and a lever-contribution chart. Saving the report
-   (email) stores a lead in Supabase and sends the report link via
-   Resend; the public report URL strips email and company name.
+   (email) stores a lead in the private Blob backend (Supabase adapter
+   ready, env-only switch) and sends the report link via Resend; the
+   public report URL strips email and company name.
 
 ## How LLM cost and latency are bounded
 
@@ -153,11 +154,13 @@ flowchart LR
   tags and a per-report dynamic OG image (`next/og`) showing the
   annual savings figure.
 - **Transactional email (`src/lib/email.ts`):** Resend, server-side
-  `RESEND_API_KEY` only. Until a Resend account/key exists the API
-  returns `emailStatus: "not_configured"` and the UI shows the report
-  link with that stated plainly — no email is claimed sent. Default
-  sender is Resend's sandbox `onboarding@resend.dev` (delivers only to
-  the account owner until a domain is verified; set `RESEND_FROM`
-  after verification).
+  `RESEND_API_KEY` only, live since Day 4 (verified delivery). Without
+  a key the API returns `emailStatus: "not_configured"` and no email is
+  claimed sent; the provider call is bounded by an 8-second abort
+  (Day 5) so a hung provider cannot hang the lead save — it reports
+  `emailStatus: "failed"` and the report link is still returned.
+  Default sender is Resend's sandbox `onboarding@resend.dev` (delivers
+  only to the account owner until a domain is verified; set
+  `RESEND_FROM` after verification).
 - **Health:** `GET /api/health` reports which features are configured
   (booleans + backend kind only, never key values).

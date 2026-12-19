@@ -47,8 +47,8 @@ Run with `npm test` (vitest). CI runs them on every push to main.
 | 8 | stops at the $5/day spend cap, checked before the call | Cost safety; LLM not called once capped |
 | 9 | worst-case cost per call keeps 1,000 calls under the $5 cap | Cap arithmetic at list prices |
 
-Total: 40 automated tests (15 engine + 6 schema + 9 intake + 10
-leads/backend), all passing 2026-12-18. The 10 live prompt cases (real model, real outputs, schema
+Total: 41 automated tests (15 engine + 6 schema + 9 intake + 11
+leads/backend), all passing 2026-12-19. The 10 live prompt cases (real model, real outputs, schema
 validation of each) are recorded in PROMPTS.md.
 
 ## Leads, backend, abuse protection — `src/lib/leads.test.ts`
@@ -65,6 +65,7 @@ validation of each) are recorded in PROMPTS.md.
 | 8 | builds a report email containing the link and savings | Resend payload shape |
 | 9 | reports not_configured without a key and never claims sent | Honest email status |
 | 10 | sends via Resend API shape when a key is configured | Message id returned |
+| 11 | bounds the email wait with an abort signal and fails honestly on timeout | 8s abort; `failed`, never a hung lead save |
 
 ## Manual checks (not automated — run before each deploy)
 

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    "https://surendra2304.github.io/meterline-llm-cost-optimizer/",
+    "https://meterline-llm-cost-optimizer-phi.vercel.app/",
   ),
   title: "Meterline Cost Optimizer — Stop overpaying for LLM APIs",
   description:

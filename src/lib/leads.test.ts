@@ -218,4 +218,23 @@ describe("transactional email", () => {
       expect.objectContaining({ method: "POST" }),
     );
   });
+
+  it("bounds the email wait with an abort signal and fails honestly on timeout", async () => {
+    let seenSignal: unknown;
+    const fetchFn = vi.fn(async (_url: string, init?: RequestInit) => {
+      seenSignal = init?.signal;
+      throw new DOMException("timed out", "TimeoutError");
+    });
+    const result = await sendReportEmail(
+      {
+        to: "a@company.com",
+        reportUrl: "https://example.vercel.app/report/abc",
+        monthlySavings: 1,
+        annualSavings: 12,
+      },
+      { apiKey: "re_test", fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+    expect(result.status).toBe("failed");
+  });
 });

@@ -72,6 +72,7 @@ class SupabaseStore implements Store {
 
   private async rest(path: string, init: RequestInit): Promise<Response> {
     return this.fetchFn(`${this.url.replace(/\/$/, "")}/rest/v1/${path}`, {
+      signal: AbortSignal.timeout(8000),
       ...init,
       headers: {
         apikey: this.serviceKey,

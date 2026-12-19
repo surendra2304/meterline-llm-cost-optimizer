@@ -244,3 +244,71 @@ Supabase adapter + schema are in the repo and activation is still
 env-only once the account exists. Lighthouse: still no scores
 (PageSpeed Insights 429, no headless Chrome) — none invented.
 Customer conversations: still none held, not fabricated.
+
+## Day 5 — 2026-12-19
+
+**Hours worked:** 2
+
+**Shipped today:** Polish and deliverables pass against the brief.
+RETRO.md drafted — all five questions, 215–295 words each (decision
+reversed: Supabase → Blob storage interface; hardest bug: the
+backwards tier filter; prompt evolution: the vague-input breaking
+case and the round-estimate rule; AI-tool disclosure; self-ratings
+with reasoning) — to be finalised on Day 6. Root deliverables checked
+against the brief one by one: README (live Vercel URL now primary at
+the top — it still pointed at the GitHub Pages mirror — plus quick
+start, env vars and the 5-trade-off Decisions section), ARCHITECTURE
+(Mermaid diagram, data flow, LLM cost/latency bounds, 10,000
+reports/day; stale "Supabase + Resend" and "no Resend account yet"
+wording corrected to the live Blob + Resend state), BUILD_LOG,
+TESTS, PRICING_SOURCES, MODEL_TIERS, PROMPTS, GTM (647 words),
+UNIT_ECONOMICS (684), METRICS (438), LANDING_COPY,
+CUSTOMER_CONVERSATIONS, and CI (lint + typecheck + tests + build on
+push to main). Two real fixes from re-verifying the live site:
+`metadataBase` still pointed at the GitHub Pages domain, so canonical
+and OG URLs resolved to the wrong host — now the Vercel production
+URL; and the Resend email call (and Supabase REST calls) had no
+timeout, so a hung provider could hang the whole lead save — both now
+abort after 8 seconds and report failure honestly, with a new test
+pinning the abort signal (41 tests total, all passing; lint,
+typecheck and production build clean, 115 kB First Load JS).
+DEMO_AND_SCREENSHOTS.md added: the brief's form requires 3+
+screenshots and a demo video link from the live URL, and this file is
+the shot list plus a 60–90 second script so Day 6 capture is
+mechanical. Live re-verification today: home page 200, `GET
+/api/health` returns `{intakeConfigured: true, store: "vercel-blob",
+emailConfigured: true}`, invalid lead/intake payloads return honest
+400s in ~1s.
+
+**Learned:** Re-reading your own deliverables against the brief finds
+stale claims faster than any new feature: the README's headline live
+link, the metadata base and two ARCHITECTURE paragraphs all described
+the Day 3 world, not the Day 4 one. Also, a valid lead POST from the
+build environment did not return within 30 seconds today while
+invalid payloads answered in about a second — the save path waits on
+external services (Blob, then Resend) with no timeouts, which is
+exactly the kind of hang a reviewer would hit once and remember. The
+8-second aborts shipped today bound the email and Supabase legs; the
+Blob leg is bounded by the platform. A clean lead → report round-trip
+still needs re-verifying after this deploy, and I am not claiming it
+until it returns.
+
+**Stuck on:** The same three honest items. (1) Lighthouse: retried a
+real mobile run against the live Vercel URL today — PageSpeed
+Insights returned 429 (daily quota) again and no headless Chrome is
+available in this environment, so there are still no Lighthouse
+scores and none are invented; targets remain Performance ≥ 85,
+Accessibility ≥ 90, Best Practices ≥ 90, with the Day 2 manual audit
+standing. (2) Screenshots and demo video: not captured yet for the
+same no-browser reason — the shot list and script are ready in
+DEMO_AND_SCREENSHOTS.md, capture is Day 6 on a real browser, and
+nothing was mocked up to look like a screenshot. (3) Customer
+conversations: still none held (see CUSTOMER_CONVERSATIONS.md) — not
+fabricated. Supabase also remains blocked at GitHub device
+verification; the private Blob backend stays live and honest.
+
+**Tomorrow:** Day 6 — capture 3+ screenshots and record the demo
+video from the live URL, finalise RETRO.md, re-verify the lead →
+report → email round-trip and `/api/health` after deploy, retry
+Lighthouse one last time, write the Day 6 build-log entry, and submit
+the form before 23:59 IST.

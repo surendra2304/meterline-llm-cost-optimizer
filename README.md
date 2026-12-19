@@ -6,7 +6,10 @@ and how much prompt caching, batch pricing, routing and Meterline committed
 capacity would save them.
 
 Built for the Credex Round 1 take-home (Meterline is a fictional company).
-Live at: https://surendra2304.github.io/meterline-llm-cost-optimizer/
+**Live at: https://meterline-llm-cost-optimizer-phi.vercel.app**
+(full server: AI intake, lead capture, shareable reports). A static
+mirror without server features is at
+https://surendra2304.github.io/meterline-llm-cost-optimizer/
 
 ## Who it is for
 
@@ -109,4 +112,7 @@ falls back to the manual form. The LLM never touches the math.
 - `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`,
   `CUSTOMER_CONVERSATIONS.md` — entrepreneurial files (drafts started
   Day 2; customer conversations record only real ones)
-- `BUILD_LOG.md`, `DEVLOG.md`, `TESTS.md` — the working record
+- `BUILD_LOG.md`, `DEVLOG.md`, `TESTS.md`, `RETRO.md` — the working record
+- `DEMO_AND_SCREENSHOTS.md` — shot list and demo-video script for the
+  submission form (3+ screenshots + video link, captured from the live
+  URL on Day 6; not fabricated from mockups)
